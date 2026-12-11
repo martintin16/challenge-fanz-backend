@@ -68,6 +68,7 @@ npm run dev
 | Variable | Descripción | Dónde conseguirla |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | API key de Claude | console.anthropic.com |
+| `ANTHROPIC_MODEL` | Modelo de Claude (opcional, default `claude-sonnet-5-5`) | docs.claude.com → Models |
 | `SUPABASE_URL` | URL del proyecto | Supabase → Settings → API |
 | `SUPABASE_ANON_KEY` | Anon key pública | Supabase → Settings → API |
 | `VOYAGE_API_KEY` | API key de embeddings | dash.voyageai.com |
