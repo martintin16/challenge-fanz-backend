@@ -145,6 +145,34 @@ describe('ver_ventas_evento', () => {
 // ── actualizar_precio_evento ─────────────────────────────
 
 describe('actualizar_precio_evento', () => {
+  it.each([0, -500, Number.NaN, 20_000_000])('rechaza el precio inválido %s sin tocar la base', async (precio) => {
+    const result = await ejecutarTool('actualizar_precio_evento', { evento_id: 1, nuevo_precio: precio })
+
+    expect(result).toHaveProperty('error')
+    expect(mockFrom).not.toHaveBeenCalled()
+  })
+
+  it('no permite cambiar el precio de un evento finalizado', async () => {
+    const update = vi.fn()
+    mockFrom.mockReturnValueOnce({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: { nombre: 'Show de Comedia', precio: 2500, estado: 'finalizado' },
+            error: null,
+          }),
+        }),
+      }),
+      update,
+    } as any)
+
+    const result = await ejecutarTool('actualizar_precio_evento', { evento_id: 4, nuevo_precio: 3000 })
+
+    expect(result).toEqual({ error: 'El evento "Show de Comedia" ya finalizó y no se puede modificar su precio.' })
+    expect(mockFrom).toHaveBeenCalledTimes(1)
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('actualiza el precio correctamente', async () => {
     mockFrom
       .mockReturnValueOnce({

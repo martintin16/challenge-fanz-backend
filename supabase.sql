@@ -94,3 +94,15 @@ as $$
   order by embedding <=> query_embedding
   limit match_count;
 $$;
+
+
+-- 7. Permisos para la key anon (la que usa el backend)
+-- Las tablas creadas desde SQL no siempre dan permisos a anon, y si RLS esta
+-- activado sin politicas, la busqueda devuelve 0 filas sin ningun error.
+grant select on public.documentos to anon, authenticated;
+grant execute on function public.buscar_documentos(vector, int) to anon, authenticated;
+
+alter table documentos enable row level security;
+create policy "lectura publica" on documentos
+  for select to anon, authenticated
+  using (true);
