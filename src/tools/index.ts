@@ -11,6 +11,8 @@ import type {
 } from '../types/tools.js'
 import type { Evento, Venta } from '../types/db.js'
 
+const PRECIO_MAXIMO = 10_000_000
+
 // ── Definición de tools para Claude ─────────────────────
 
 export const toolDefinitions: Anthropic.Tool[] = [
@@ -158,13 +160,29 @@ export async function ejecutarTool(
     case 'actualizar_precio_evento': {
       const { evento_id, nuevo_precio } = input as ActualizarPrecioEventoInput
 
+      // Validación en el backend: no depende de lo que el modelo decida.
+      if (
+        typeof nuevo_precio !== 'number' ||
+        !Number.isFinite(nuevo_precio) ||
+        nuevo_precio <= 0 ||
+        nuevo_precio > PRECIO_MAXIMO
+      ) {
+        return {
+          error: `El precio tiene que ser un número mayor a 0 y menor a $${PRECIO_MAXIMO.toLocaleString('es-AR')}.`,
+        }
+      }
+
       const { data: evento } = await supabase
         .from('eventos')
-        .select('nombre, precio')
+        .select('nombre, precio, estado')
         .eq('id', evento_id)
-        .single<Pick<Evento, 'nombre' | 'precio'>>()
+        .single<Pick<Evento, 'nombre' | 'precio' | 'estado'>>()
 
       if (!evento) return { error: `No encontré el evento con ID ${evento_id}.` }
+
+      if (evento.estado === 'finalizado') {
+        return { error: `El evento "${evento.nombre}" ya finalizó y no se puede modificar su precio.` }
+      }
 
       const { error } = await supabase
         .from('eventos')
